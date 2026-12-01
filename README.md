@@ -20,7 +20,7 @@ Atomowość oznacza najmniejszą jednostkę, którą w tym modelu opisujemy i wy
 
 | Klasa i kolekcja JSON | Najważniejsze pola | Relacja |
 |---|---|---|
-| `AtomicAttraction` / `attractions` | name, description, location, category, tags, ograniczenia, closures | Nie zawiera innych atrakcji |
+| `AtomicAttraction` / `attractions` | name, description, location, category, tags, accessibility_note, details, closures | Nie zawiera innych atrakcji |
 | `VisitProduct` / `visits` | attraction_id, mode, duration_minutes, admission_included, language, meeting_point | Dokładnie jedna atrakcja; wiele produktów może wskazywać ten sam atom |
 | `AdditionalService` / `services` | service_type, details, closures | Usługa bez wymaganej atrakcji, np. transfer lub ubezpieczenie |
 | `Offer` / `offers` | items | Zbiór produktów, usług i ewentualnie podofert |
@@ -31,7 +31,7 @@ Atomowość oznacza najmniejszą jednostkę, którą w tym modelu opisujemy i wy
 
 `id`, `version` i `saved_at` dodaje katalog przy zapisie. Klasy reprezentują właściwą treść domenową, a powyższe pola metadane wersji. W JSON każda kolekcja jest mapą identyfikatorów do rekordów `{archived, versions}`. Każdy element `versions` zawiera pełną treść danej wersji.
 
-Modele mają konkretne pola zamiast jednej uniwersalnej klasy produktu. `details` pozostaje elastyczne wyłącznie dla specyficznych cech usług dodatkowych. `service_type` może być dowolną niepustą nazwą, więc kolejny rodzaj usługi nie wymaga nowego katalogu.
+Modele mają konkretne pola zamiast jednej uniwersalnej klasy produktu. `details` atrakcji i usług przechowuje rozszerzalne cechy, np. `"Wózek dziecięcy": false`; kolejna cecha nie wymaga zmiany klasy ani formularza. `service_type` może być dowolną niepustą nazwą, więc kolejny rodzaj usługi nie wymaga nowego katalogu.
 
 ## Uruchomienie
 
@@ -68,7 +68,7 @@ Aby zacząć z pustym katalogiem, użyj nowego pliku:
 python server.py --data data/moj_katalog.json --port 8001
 ```
 
-Nieistniejący plik powstanie przy pierwszym zapisie. `python seed.py` tworzy przykłady w pustym domyślnym katalogu; odmawia nadpisania katalogu zawierającego dane. Projekt obsługuje wyłącznie schemat 3: dawne pakiety nazywają się ofertami, a dawne oferty pakietami. Starsze schematy nie są automatycznie migrowane; użyj nowego pliku lub dołączonych danych.
+Nieistniejący plik powstanie przy pierwszym zapisie. `python seed.py` tworzy przykłady w pustym domyślnym katalogu; odmawia nadpisania katalogu zawierającego dane. Projekt obsługuje wyłącznie schemat 4: cechy atrakcji, dawniej `stroller_allowed` i `large_luggage_allowed`, są w `details`. W schemacie 3 dawne pakiety nazwano ofertami, a dawne oferty pakietami. Starsze schematy nie są automatycznie migrowane; użyj nowego pliku lub dołączonych danych.
 
 ## Przykładowe treści żądań
 
@@ -84,13 +84,12 @@ Identyfikatory `ATOM_ID`, `VISIT_ID` itd. są symbolami: zastąp je rzeczywistym
   "category": "interior",
   "tags": ["historia", "religia"],
   "accessibility_note": "Sprawdź szczegółowe warunki wizyty",
-  "stroller_allowed": null,
-  "large_luggage_allowed": null,
+  "details": {"Wózek dziecięcy": false, "Duży bagaż": true},
   "closures": []
 }
 ```
 
-`null` oznacza brak informacji, a nie zakaz ani zgodę. Kategorie: `interior`, `outdoor`, `passage`. Kategorie opisują miejsce; nie uruchamiają algorytmu antyduplikacji.
+Brak cechy w `details` oznacza brak informacji, a nie zakaz ani zgodę. Kategorie: `interior`, `outdoor`, `passage`. Kategorie opisują miejsce; nie uruchamiają algorytmu antyduplikacji.
 
 ### 2. Produkt zwiedzania przez POST /visits
 
@@ -235,6 +234,6 @@ Demo pokazuje struktury, ich połączenia i wpływ zamknięcia atomu na pakiet. 
 - `static/`: strona HTML, style CSS i JavaScript; bez instalacji zależności i kroku budowania.
 - `seed.py`, `demo.py`: dane przykładowe i scenariusz demonstracyjny.
 
-Jeden proces na plik danych. Równoległe żądania w jego obrębie są synchronizowane; kilka procesów nie ma wspólnej blokady. Nie edytuj pliku ręcznie podczas pracy serwera. Uszkodzony JSON lub schemat inny niż 3 powoduje błąd, nie automatyczny reset danych.
+Jeden proces na plik danych. Równoległe żądania w jego obrębie są synchronizowane; kilka procesów nie ma wspólnej blokady. Nie edytuj pliku ręcznie podczas pracy serwera. Uszkodzony JSON lub schemat inny niż 4 powoduje błąd, nie automatyczny reset danych.
 
 API nasłuchuje wyłącznie na 127.0.0.1. To backend dydaktyczny bez logowania, sprzedaży, rezerwacji, cen i planowania tras. Nie zawiera grafiku godzin otwarcia, cyklicznych reguł kalendarza ani silnika realizacji usług. Daty pakietów i listy czasowych wyłączeń stanowią zaimplementowany zakres dostępności.

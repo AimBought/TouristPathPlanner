@@ -41,6 +41,11 @@ class Tests(unittest.TestCase):
         self.assertIsInstance(parse_model("attractions", {"name": "A", "description": "D", "location": "L"}), AtomicAttraction)
         with self.assertRaises(DomainError):
             parse_model("attractions", {"name": "A", "description": "D", "location": "L", "items": []})
+        features = {"Wózek dziecięcy": False, "Winda": True, "Limit osób": 20}
+        self.assertEqual(parse_model("attractions", {"name": "A", "description": "D", "location": "L",
+                                                     "details": features}).details, features)
+        with self.assertRaises(DomainError):
+            parse_model("attractions", {"name": "A", "description": "D", "location": "L", "details": []})
 
     def test_same_atom_multiple_products_and_packages(self):
         first = self.visit()

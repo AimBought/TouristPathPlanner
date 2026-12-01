@@ -14,7 +14,7 @@ def seed(path):
         "tags": ["historia", "religia"], "accessibility_note": "Warunki wymagają sprawdzenia"})
     bell = catalog.save("attractions", {"name": "Dzwon Zygmunta",
         "description": "Osobny punkt zwiedzania wieży.", "location": "Wawel",
-        "accessibility_note": "Schody", "stroller_allowed": False})
+        "accessibility_note": "Schody", "details": {"Wózek dziecięcy": False}})
     courtyard = catalog.save("attractions", {"name": "Dziedziniec Arkadowy",
         "description": "Przykładowa przestrzeń zewnętrzna.", "location": "Wawel", "category": "passage"})
     guided = catalog.save("visits", {"name": "Katedra z przewodnikiem", "description": "Wariant oprowadzania.",

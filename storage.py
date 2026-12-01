@@ -16,10 +16,10 @@ class JsonStore:
 
     def _read(self):
         if not self.path.exists():
-            return {"schema_version": 3, **{key: {} for key in MODELS}}
+            return {"schema_version": 4, **{key: {} for key in MODELS}}
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
-            if data.get("schema_version") != 3 or any(not isinstance(data.get(key), dict) for key in MODELS):
+            if data.get("schema_version") != 4 or any(not isinstance(data.get(key), dict) for key in MODELS):
                 raise ValueError("Inna wersja schematu")
             return data
         except (ValueError, AttributeError, KeyError, TypeError) as exc:

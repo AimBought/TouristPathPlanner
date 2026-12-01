@@ -1,5 +1,5 @@
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "attractions": {
     "dc783ebc-889f-4518-8120-54f1e0094963": {
       "archived": false,
@@ -14,8 +14,7 @@
             "religia"
           ],
           "accessibility_note": "Warunki wymagają sprawdzenia",
-          "stroller_allowed": null,
-          "large_luggage_allowed": null,
+          "details": {},
           "closures": [],
           "id": "dc783ebc-889f-4518-8120-54f1e0094963",
           "version": 1,
@@ -33,8 +32,9 @@
           "category": "interior",
           "tags": [],
           "accessibility_note": "Schody",
-          "stroller_allowed": false,
-          "large_luggage_allowed": null,
+          "details": {
+            "Wózek dziecięcy": false
+          },
           "closures": [],
           "id": "0605b00d-3fc8-4e9a-8ddc-97d19ea8d130",
           "version": 1,
@@ -52,8 +52,7 @@
           "category": "passage",
           "tags": [],
           "accessibility_note": "Brak informacji",
-          "stroller_allowed": null,
-          "large_luggage_allowed": null,
+          "details": {},
           "closures": [],
           "id": "9a5522b9-e2c5-4990-8301-9f757c0db388",
           "version": 1,
@@ -273,8 +272,7 @@
                       "religia"
                     ],
                     "accessibility_note": "Warunki wymagają sprawdzenia",
-                    "stroller_allowed": null,
-                    "large_luggage_allowed": null,
+                    "details": {},
                     "closures": [],
                     "id": "dc783ebc-889f-4518-8120-54f1e0094963",
                     "version": 1,
@@ -304,8 +302,9 @@
                     "category": "interior",
                     "tags": [],
                     "accessibility_note": "Schody",
-                    "stroller_allowed": false,
-                    "large_luggage_allowed": null,
+                    "details": {
+                      "Wózek dziecięcy": false
+                    },
                     "closures": [],
                     "id": "0605b00d-3fc8-4e9a-8ddc-97d19ea8d130",
                     "version": 1,
@@ -403,8 +402,7 @@
                       "religia"
                     ],
                     "accessibility_note": "Warunki wymagają sprawdzenia",
-                    "stroller_allowed": null,
-                    "large_luggage_allowed": null,
+                    "details": {},
                     "closures": [],
                     "id": "dc783ebc-889f-4518-8120-54f1e0094963",
                     "version": 1,
@@ -434,8 +432,9 @@
                     "category": "interior",
                     "tags": [],
                     "accessibility_note": "Schody",
-                    "stroller_allowed": false,
-                    "large_luggage_allowed": null,
+                    "details": {
+                      "Wózek dziecięcy": false
+                    },
                     "closures": [],
                     "id": "0605b00d-3fc8-4e9a-8ddc-97d19ea8d130",
                     "version": 1,
@@ -506,8 +505,7 @@
                 "religia"
               ],
               "accessibility_note": "Warunki wymagają sprawdzenia",
-              "stroller_allowed": null,
-              "large_luggage_allowed": null,
+              "details": {},
               "closures": [],
               "id": "dc783ebc-889f-4518-8120-54f1e0094963",
               "version": 1,

@@ -13,8 +13,7 @@ class AtomicAttraction:
     category: str = "interior"
     tags: list[str] = field(default_factory=list)
     accessibility_note: str = "Brak informacji"
-    stroller_allowed: bool | None = None
-    large_luggage_allowed: bool | None = None
+    details: dict = field(default_factory=dict)
     closures: list[Closure] = field(default_factory=list)
 
     def __post_init__(self):
@@ -23,5 +22,4 @@ class AtomicAttraction:
         check(self.category in {"interior", "outdoor", "passage"}, "Nieznana category atrakcji")
         check(isinstance(self.tags, list) and all(isinstance(x, str) and x.strip() for x in self.tags),
               "tags: lista niepustych tekstów")
-        for value in (self.stroller_allowed, self.large_luggage_allowed):
-            check(value is None or type(value) is bool, "Ograniczenia: true, false lub null")
+        check(isinstance(self.details, dict), "details musi być obiektem JSON")
