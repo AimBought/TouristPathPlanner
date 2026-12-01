@@ -33,6 +33,8 @@ def seed(path):
         "service_type": "transfer", "details": {"pickup": "Hotel", "destination": "Wawel"}})
     insurance = catalog.save("services", {"name": "Ubezpieczenie", "description": "Dydaktyczna usługa dodatkowa.",
         "service_type": "insurance", "details": {"coverage": "Zakres przykładowy"}})
+    catalog.save("exclusions", {"name": "Jedno zwiedzanie Katedry", "description": "Dwa warianty tego samego wnętrza.",
+        "items": [{"kind": "visit", "id": guided["id"]}, {"kind": "visit", "id": independent["id"]}]})
     offer = catalog.save("offers", {"name": "Katedra i wieża z transferem", "description": "Zestaw produktów i usług.",
         "items": [{"kind": "visit", "id": guided["id"], "quantity": 1},
                   {"kind": "visit", "id": tower["id"], "quantity": 1},

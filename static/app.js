@@ -1,8 +1,8 @@
 'use strict';
 
-const COLLECTIONS = ['attractions', 'visits', 'services', 'offers', 'packages'];
-const LABELS = {attractions: 'Atrakcje', visits: 'Wizyty', services: 'Usługi', offers: 'Oferty', packages: 'Pakiety'};
-const SINGULAR = {attractions: 'atrakcję', visits: 'wizytę', services: 'usługę', offers: 'ofertę', packages: 'pakiet'};
+const COLLECTIONS = ['attractions', 'visits', 'services', 'offers', 'packages', 'exclusions'];
+const LABELS = {attractions: 'Atrakcje', visits: 'Wizyty', services: 'Usługi', offers: 'Oferty', packages: 'Pakiety', exclusions: 'Wykluczenia'};
+const SINGULAR = {attractions: 'atrakcję', visits: 'wizytę', services: 'usługę', offers: 'ofertę', packages: 'pakiet', exclusions: 'wykluczenie'};
 const KINDS = {visit: 'visits', service: 'services', offer: 'offers'};
 const KIND_LABELS = {visit: 'Wizyta', service: 'Usługa', offer: 'Oferta'};
 const MODES = {guided: 'Z przewodnikiem', self_guided: 'Samodzielnie', audio: 'Z audioprzewodnikiem', exterior: 'Z zewnątrz'};
@@ -232,7 +232,7 @@ function adminInfo(collection, item) {
   if (collection === 'attractions') return item.location;
   if (collection === 'visits') return `${MODES[item.mode]} · ${item.duration_minutes} min`;
   if (collection === 'services') return item.service_type;
-  if (collection === 'offers') return `${item.items.length} składniki`;
+  if (collection === 'offers' || collection === 'exclusions') return `${item.items.length} składniki`;
   return `${item.audience === 'group' ? 'Grupowy' : 'Indywidualny'} · ${item.min_participants}–${item.max_participants} os.`;
 }
 
@@ -249,7 +249,8 @@ function targetOptions(selected = '', exclude = '') {
 }
 
 function compositionRow(item = {}, exclude = '') {
-  return `<div class="composition-row"><label class="field"><span>Składnik</span><select data-item-reference required>${targetOptions(item.kind ? `${item.kind}:${item.id}` : '', exclude)}</select></label><label class="field"><span>Ilość</span><input type="number" data-item-quantity value="${item.quantity || 1}" min="1" step="1" required></label><button type="button" class="icon-button" data-remove-row aria-label="Usuń składnik">${icon('close')}</button></div>`;
+  const offer = state.editorCollection === 'offers';
+  return `<div class="composition-row"${offer ? '' : ' style="grid-template-columns:1fr 27px"'}><label class="field"><span>Składnik</span><select data-item-reference required>${targetOptions(item.kind ? `${item.kind}:${item.id}` : '', exclude)}</select></label>${offer ? `<label class="field"><span>Ilość</span><input type="number" data-item-quantity value="${item.quantity || 1}" min="1" step="1" required></label>` : ''}<button type="button" class="icon-button" data-remove-row aria-label="Usuń składnik">${icon('close')}</button></div>`;
 }
 
 function closureRow(closure = {}) {
@@ -273,8 +274,9 @@ function openEditor(collection, id = null) {
     fields += `<div class="field-row">${selectField('Sposób zwiedzania', 'mode', record.mode || 'guided', Object.entries(MODES))}${field('Czas trwania (minuty)', 'duration_minutes', record.duration_minutes || 60, {type: 'number', min: 1, step: 1, required: true})}</div><div class="field-row">${field('Język', 'language', record.language || 'pl', {required: true})}${field('Miejsce spotkania', 'meeting_point', record.meeting_point || 'Do ustalenia', {required: true})}</div><label class="checkbox-field"><input type="checkbox" name="admission_included"${record.admission_included ? ' checked' : ''}>Wizyta obejmuje bilet wstępu</label>`;
   } else if (collection === 'services') {
     fields += field('Rodzaj usługi', 'service_type', record.service_type || '', {required: true, placeholder: 'Np. transfer, ubezpieczenie'});
-  } else if (collection === 'offers') {
-    fields += `<section class="form-section"><div class="form-section-heading"><h3>Skład oferty</h3><button type="button" id="add-composition">+ Dodaj składnik</button></div><div id="composition-rows">${(record.items || [{}]).map(item => compositionRow(item, id)).join('')}</div><p>Połącz wizyty, usługi lub inne oferty. Ilość określa liczbę jednostek składnika.</p></section>`;
+  } else if (collection === 'offers' || collection === 'exclusions') {
+    const offer = collection === 'offers';
+    fields += `<section class="form-section"><div class="form-section-heading"><h3>${offer ? 'Skład oferty' : 'Składniki, które się wykluczają'}</h3><button type="button" id="add-composition">+ Dodaj składnik</button></div><div id="composition-rows">${(record.items || (offer ? [{}] : [{}, {}])).map(item => compositionRow(item, id)).join('')}</div><p>${offer ? 'Połącz wizyty, usługi lub inne oferty. Ilość określa liczbę jednostek składnika.' : 'Co najmniej dwa z tych składników nie mogą wystąpić razem w jednej ofercie, także w podofertach.'}</p></section>`;
   } else if (collection === 'packages') {
     fields += `<label class="field"><span>Oferta, wizyta lub usługa</span><select name="target" required>${targetOptions(record.target ? `${record.target.kind}:${record.target.id}` : '')}</select></label><section class="form-section">${participantFields({...DEFAULT_DRAFT, ...record})}</section>`;
   }
@@ -318,11 +320,11 @@ function editorBody(form) {
       body.details[key] = typeof original[key] === 'number' && text.trim() && Number.isFinite(Number(text)) ? Number(text) : ['true', 'false'].includes(text) ? text === 'true' : text;
     }
   }
-  if (collection === 'offers') {
-    body.items = [...form.querySelectorAll('.composition-row')].map(row => ({...referenceFrom(row.querySelector('[data-item-reference]').value), quantity: Number(row.querySelector('[data-item-quantity]').value)}));
-    if (!body.items.length) throw new Error('Dodaj przynajmniej jeden składnik oferty.');
+  if (collection === 'offers' || collection === 'exclusions') {
+    body.items = [...form.querySelectorAll('.composition-row')].map(row => ({...referenceFrom(row.querySelector('[data-item-reference]').value), ...(collection === 'offers' && {quantity: Number(row.querySelector('[data-item-quantity]').value)})}));
+    if (body.items.length < (collection === 'offers' ? 1 : 2)) throw new Error(collection === 'offers' ? 'Dodaj przynajmniej jeden składnik oferty.' : 'Wykluczenie wymaga co najmniej dwóch składników.');
     const keys = body.items.map(item => `${item.kind}:${item.id}`);
-    if (keys.length !== new Set(keys).size) throw new Error('Składnik może pojawić się tylko raz. Zwiększ jego ilość.');
+    if (keys.length !== new Set(keys).size) throw new Error(`Składnik może pojawić się tylko raz.${collection === 'offers' ? ' Zwiększ jego ilość.' : ''}`);
   } else if (collection === 'packages') {
     Object.assign(body, {target: referenceFrom(value('target')), ...participantBody(form)});
   }

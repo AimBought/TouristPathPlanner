@@ -549,5 +549,29 @@
         }
       ]
     }
+  },
+  "exclusions": {
+    "8a7a808d-9e86-4fa2-9648-55b09aa0b6cf": {
+      "archived": false,
+      "versions": [
+        {
+          "name": "Jedno zwiedzanie Katedry",
+          "description": "Dwa warianty tego samego wnętrza.",
+          "items": [
+            {
+              "kind": "visit",
+              "id": "349f2965-d763-4f37-9b64-744ae195b3ab"
+            },
+            {
+              "kind": "visit",
+              "id": "0382a115-5428-4b74-90e6-f68282642a74"
+            }
+          ],
+          "id": "8a7a808d-9e86-4fa2-9648-55b09aa0b6cf",
+          "version": 1,
+          "saved_at": "2026-12-01T18:12:53.135797+00:00"
+        }
+      ]
+    }
   }
 }

@@ -1,4 +1,4 @@
-"""Relacje między rekordami: referencje, skład ofert i kopie celu pakietu."""
+"""Relacje między rekordami: referencje, skład ofert, reguły wykluczeń i kopie celu pakietu."""
 from copy import deepcopy
 
 from models import REF_COLLECTION, Reference, check
@@ -9,10 +9,15 @@ class RelationService:
     def validate(self, data, collection, identity, model):
         if collection == "visits":
             active(data, "attractions", model.attraction_id)
+        if collection == "exclusions":
+            for ref in model.items:
+                active(data, REF_COLLECTION[ref.kind], ref.id)
         if collection == "offers":
+            found = set()
             # Graf zawierania: różne produkty mogą wskazywać tę samą atrakcję.
             def walk(ref, path):
                 check((ref.kind, ref.id) not in path, "Cykl w składzie ofert")
+                found.add((ref.kind, ref.id))
                 target_collection = REF_COLLECTION[ref.kind]
                 if target_collection == "offers" and ref.id == identity:
                     children = model.items
@@ -23,6 +28,10 @@ class RelationService:
                 for child in children:
                     walk(child, path | {(ref.kind, ref.id)})
             walk(Reference("offer", identity), set())
+            for item in data["exclusions"].values():
+                rule = item["versions"][-1]
+                clash = sum((x["kind"], x["id"]) in found for x in rule["items"])
+                check(item["archived"] or clash < 2, "Składniki wykluczają się: " + rule["name"])
 
     def snapshot(self, data, ref):
         """Zamroź cel pakietu razem z atomami i składem podofert."""

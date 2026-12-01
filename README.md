@@ -25,6 +25,7 @@ Atomowość oznacza najmniejszą jednostkę, którą w tym modelu opisujemy i wy
 | `AdditionalService` / `services` | service_type, details, closures | Usługa bez wymaganej atrakcji, np. transfer lub ubezpieczenie |
 | `Offer` / `offers` | items | Zbiór produktów, usług i ewentualnie podofert |
 | `Package` / `packages` | target, audience, min_participants, max_participants, valid_from, valid_to | Pakiet wskazuje ofertę, produkt lub usługę; ta sama oferta może wchodzić w skład wielu pakietów |
+| `Exclusion` / `exclusions` | name, description, items | Jawna reguła: co najmniej dwa składniki, które nie mogą wystąpić razem w jednej ofercie |
 | `Reference` | kind, id | Jednoznaczna referencja do visit, service albo offer |
 | `OfferItem` | kind, id, quantity | Składnik oferty z dodatnią ilością |
 | `Closure` | start, end, reason | Czasowe wyłączenie atrakcji lub usługi |
@@ -50,7 +51,7 @@ Otwórz w przeglądarce:
 
 Klient dodaje do koszyka usługi, wizyty i gotowe oferty, ustala ilości i warunki udziału. Zatwierdzenie tworzy nową ofertę ze składem koszyka oraz powiązany pakiet z zamrożoną kopią oferty. Oba rekordy powstają w jednej transakcji; błąd nie zapisuje części wyniku. Roboczy koszyk pozostaje w pamięci przeglądarki po odświeżeniu. Zapisane pakiety można sprawdzać pod kątem dostępności na wybrany dzień.
 
-Admin tworzy, edytuje i archiwizuje atrakcje, wizyty, usługi, oferty oraz pakiety. Formularze pozwalają zmieniać skład ofert i czasowe wyłączenia atrakcji lub usług. Edycja zachowuje wersjonowanie i ochronę przed konfliktem zapisu. Panel admina jest lokalnym widokiem bez logowania; API nie rozdziela uprawnień użytkowników. Serwer nasłuchuje tylko na `127.0.0.1`.
+Admin tworzy, edytuje i archiwizuje atrakcje, wizyty, usługi, oferty, pakiety oraz reguły wykluczeń. Formularze pozwalają zmieniać skład ofert i czasowe wyłączenia atrakcji lub usług. Edycja zachowuje wersjonowanie i ochronę przed konfliktem zapisu. Panel admina jest lokalnym widokiem bez logowania; API nie rozdziela uprawnień użytkowników. Serwer nasłuchuje tylko na `127.0.0.1`.
 
 API JSON jest nadal dostępne:
 
@@ -59,8 +60,9 @@ API JSON jest nadal dostępne:
 - http://127.0.0.1:8000/services
 - http://127.0.0.1:8000/offers
 - http://127.0.0.1:8000/packages
+- http://127.0.0.1:8000/exclusions
 
-Dodawanie i edycję można wykonywać również klientem HTTP, np. PowerShellem albo Postmanem. Domyślny plik ma dane dydaktyczne: 3 atrakcje, 4 produkty zwiedzania, 2 usługi, 1 ofertę i 4 pakiety. Nie są to aktualne warunki sprzedaży Wawelu.
+Dodawanie i edycję można wykonywać również klientem HTTP, np. PowerShellem albo Postmanem. Domyślny plik ma dane dydaktyczne: 3 atrakcje, 4 produkty zwiedzania, 2 usługi, 1 ofertę, 4 pakiety i 1 regułę wykluczenia. Nie są to aktualne warunki sprzedaży Wawelu.
 
 Aby zacząć z pustym katalogiem, użyj nowego pliku:
 
@@ -152,6 +154,21 @@ Tryby: `guided`, `self_guided`, `audio`, `exterior`. Samo wspomnienie obiektu w 
 
 Pakiet nie jest miejscem i nie zawiera ad hoc drugiej definicji oferty. Wieloskładnikowy zestaw najpierw zapisujemy jako `Offer`. Dla pojedynczego produktu wystarczy `target` o `kind: visit` albo `service`. Daty są włączne. Brak granicy (`null`) oznacza brak ograniczenia z tej strony.
 
+### 6. Reguła wykluczenia przez POST /exclusions
+
+```json
+{
+  "name": "Jedno zwiedzanie Katedry",
+  "description": "Dwa warianty tego samego wnętrza",
+  "items": [
+    {"kind": "visit", "id": "GUIDED_VISIT_ID"},
+    {"kind": "visit", "id": "SELF_GUIDED_VISIT_ID"}
+  ]
+}
+```
+
+Reguła jest sprawdzana przy każdym zapisie oferty, także z koszyka. Oferta nie może zawierać dwóch składników z jednej aktywnej reguły, również pośrednio przez podoferty. Zarchiwizowana reguła przestaje obowiązywać. Reguła nie zmienia ofert zapisanych przed jej dodaniem.
+
 ## Edycja i historia
 
 Każde utworzenie i edycja dowolnej struktury tworzy kolejną wersję. Użyj `PATCH /attractions/ID` z treścią np.:
@@ -177,7 +194,7 @@ Jeden niedostępny składnik oznacza niedostępność całego pakietu. System ni
 
 ## API
 
-`{collection}` to `attractions`, `visits`, `services`, `offers` albo `packages`.
+`{collection}` to `attractions`, `visits`, `services`, `offers`, `packages` albo `exclusions`.
 
 | Metoda | Ścieżka | Wynik |
 |---|---|---|

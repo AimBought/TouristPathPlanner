@@ -97,6 +97,25 @@ class Tests(unittest.TestCase):
             self.catalog.save("offers", {"name": "P", "description": "D", "items": [
                 {"kind": "visit", "id": visit["id"]}, {"kind": "visit", "id": visit["id"]}]})
 
+    def test_exclusion_rules(self):
+        guided, alone = self.visit(), self.visit(mode="self_guided")
+        pair = [{"kind": "visit", "id": guided["id"]}, {"kind": "visit", "id": alone["id"]}]
+        for items in ([pair[0]], [pair[0], pair[0]], [pair[0], {"kind": "visit", "id": "missing"}]):
+            with self.subTest(items=items), self.assertRaises(DomainError):
+                self.catalog.save("exclusions", {"name": "R", "description": "D", "items": items})
+        rule = self.catalog.save("exclusions", {"name": "Jedno wnętrze", "description": "D", "items": pair})
+        inner = self.offer("visit", guided["id"])
+        mixed = {"name": "O", "description": "D", "items": [
+            {"kind": "offer", "id": inner["id"], "quantity": 1}, {"kind": "visit", "id": alone["id"], "quantity": 1}]}
+        before = self.path.read_bytes()
+        with self.assertRaises(DomainError):
+            self.catalog.save("offers", mixed)
+        with self.assertRaises(DomainError):
+            self.catalog.create_from_cart(mixed)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.catalog.archive("exclusions", rule["id"], 1)
+        self.catalog.save("offers", mixed)
+
     def test_service_without_attraction(self):
         service = self.catalog.save("services", {"name": "Transfer", "description": "D", "service_type": "transfer"})
         package = self.package("service", service["id"])
