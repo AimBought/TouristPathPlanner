@@ -1,8 +1,8 @@
 'use strict';
 
-const COLLECTIONS = ['attractions', 'visits', 'services', 'offers', 'packages'];
-const LABELS = {attractions: 'Atrakcje', visits: 'Wizyty', services: 'Usługi', offers: 'Oferty', packages: 'Pakiety'};
-const SINGULAR = {attractions: 'atrakcję', visits: 'wizytę', services: 'usługę', offers: 'ofertę', packages: 'pakiet'};
+const COLLECTIONS = ['attractions', 'visits', 'services', 'offers', 'packages', 'exclusions'];
+const LABELS = {attractions: 'Atrakcje', visits: 'Wizyty', services: 'Usługi', offers: 'Oferty', packages: 'Pakiety', exclusions: 'Wykluczenia'};
+const SINGULAR = {attractions: 'atrakcję', visits: 'wizytę', services: 'usługę', offers: 'ofertę', packages: 'pakiet', exclusions: 'wykluczenie'};
 const KINDS = {visit: 'visits', service: 'services', offer: 'offers'};
 const KIND_LABELS = {visit: 'Wizyta', service: 'Usługa', offer: 'Oferta'};
 const MODES = {guided: 'Z przewodnikiem', self_guided: 'Samodzielnie', audio: 'Z audioprzewodnikiem', exterior: 'Z zewnątrz'};
@@ -232,7 +232,7 @@ function adminInfo(collection, item) {
   if (collection === 'attractions') return item.location;
   if (collection === 'visits') return `${MODES[item.mode]} · ${item.duration_minutes} min`;
   if (collection === 'services') return item.service_type;
-  if (collection === 'offers') return `${item.items.length} składniki`;
+  if (collection === 'offers' || collection === 'exclusions') return `${item.items.length} składniki`;
   return `${item.audience === 'group' ? 'Grupowy' : 'Indywidualny'} · ${item.min_participants}–${item.max_participants} os.`;
 }
 
@@ -249,7 +249,8 @@ function targetOptions(selected = '', exclude = '') {
 }
 
 function compositionRow(item = {}, exclude = '') {
-  return `<div class="composition-row"><label class="field"><span>Składnik</span><select data-item-reference required>${targetOptions(item.kind ? `${item.kind}:${item.id}` : '', exclude)}</select></label><label class="field"><span>Ilość</span><input type="number" data-item-quantity value="${item.quantity || 1}" min="1" step="1" required></label><button type="button" class="icon-button" data-remove-row aria-label="Usuń składnik">${icon('close')}</button></div>`;
+  const offer = state.editorCollection === 'offers';
+  return `<div class="composition-row"${offer ? '' : ' style="grid-template-columns:1fr 27px"'}><label class="field"><span>Składnik</span><select data-item-reference required>${targetOptions(item.kind ? `${item.kind}:${item.id}` : '', exclude)}</select></label>${offer ? `<label class="field"><span>Ilość</span><input type="number" data-item-quantity value="${item.quantity || 1}" min="1" step="1" required></label>` : ''}<button type="button" class="icon-button" data-remove-row aria-label="Usuń składnik">${icon('close')}</button></div>`;
 }
 
 function closureRow(closure = {}) {
@@ -266,21 +267,24 @@ function openEditor(collection, id = null) {
   const record = state.editorRecord || {};
   let fields = `${field('Nazwa', 'name', record.name || '', {required: true})}${field('Opis', 'description', record.description || '', {textarea: true, required: true})}`;
   if (collection === 'attractions') {
-    fields += `<div class="field-row">${field('Lokalizacja', 'location', record.location || '', {required: true})}${selectField('Rodzaj miejsca', 'category', record.category || 'interior', [['interior', 'Wnętrze'], ['outdoor', 'Przestrzeń zewnętrzna'], ['passage', 'Przejście']])}</div>${field('Tagi', 'tags', (record.tags || []).join(', '), {hint: 'Oddziel tagi przecinkiem, np. historia, architektura.'})}${field('Dostępność', 'accessibility_note', record.accessibility_note || 'Brak informacji', {required: true})}<div class="field-row">${selectField('Wózek dziecięcy', 'stroller_allowed', record.stroller_allowed === undefined || record.stroller_allowed === null ? '' : String(record.stroller_allowed), [['', 'Brak informacji'], ['true', 'Dozwolony'], ['false', 'Niedozwolony']])}${selectField('Duży bagaż', 'large_luggage_allowed', record.large_luggage_allowed === undefined || record.large_luggage_allowed === null ? '' : String(record.large_luggage_allowed), [['', 'Brak informacji'], ['true', 'Dozwolony'], ['false', 'Niedozwolony']])}</div>`;
+    fields += `<div class="field-row">${field('Lokalizacja', 'location', record.location || '', {required: true})}${selectField('Rodzaj miejsca', 'category', record.category || 'interior', [['interior', 'Wnętrze'], ['outdoor', 'Przestrzeń zewnętrzna'], ['passage', 'Przejście']])}</div>${field('Tagi', 'tags', (record.tags || []).join(', '), {hint: 'Oddziel tagi przecinkiem, np. historia, architektura.'})}${field('Dostępność', 'accessibility_note', record.accessibility_note || 'Brak informacji', {required: true})}`;
   } else if (collection === 'visits') {
     const attractions = (state.data.attractions || []).filter(item => !item.archived || item.id === record.attraction_id);
     fields += selectField('Atrakcja', 'attraction_id', record.attraction_id || '', [['', 'Wybierz atrakcję…'], ...attractions.map(item => [item.id, `${item.name}${item.archived ? ' (archiwum)' : ''}`])], true);
     fields += `<div class="field-row">${selectField('Sposób zwiedzania', 'mode', record.mode || 'guided', Object.entries(MODES))}${field('Czas trwania (minuty)', 'duration_minutes', record.duration_minutes || 60, {type: 'number', min: 1, step: 1, required: true})}</div><div class="field-row">${field('Język', 'language', record.language || 'pl', {required: true})}${field('Miejsce spotkania', 'meeting_point', record.meeting_point || 'Do ustalenia', {required: true})}</div><label class="checkbox-field"><input type="checkbox" name="admission_included"${record.admission_included ? ' checked' : ''}>Wizyta obejmuje bilet wstępu</label>`;
   } else if (collection === 'services') {
     fields += field('Rodzaj usługi', 'service_type', record.service_type || '', {required: true, placeholder: 'Np. transfer, ubezpieczenie'});
-    const simpleDetails = Object.entries(record.details || {}).filter(([, value]) => typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean');
-    fields += `<section class="form-section"><div class="form-section-heading"><h3>Szczegóły usługi</h3><button type="button" id="add-detail">+ Dodaj cechę</button></div><div id="detail-rows">${simpleDetails.map(([key, value]) => detailRow(key, value)).join('')}</div></section>`;
-  } else if (collection === 'offers') {
-    fields += `<section class="form-section"><div class="form-section-heading"><h3>Skład oferty</h3><button type="button" id="add-composition">+ Dodaj składnik</button></div><div id="composition-rows">${(record.items || [{}]).map(item => compositionRow(item, id)).join('')}</div><p>Połącz wizyty, usługi lub inne oferty. Ilość określa liczbę jednostek składnika.</p></section>`;
+  } else if (collection === 'offers' || collection === 'exclusions') {
+    const offer = collection === 'offers';
+    fields += `<section class="form-section"><div class="form-section-heading"><h3>${offer ? 'Skład oferty' : 'Składniki, które się wykluczają'}</h3><button type="button" id="add-composition">+ Dodaj składnik</button></div><div id="composition-rows">${(record.items || (offer ? [{}] : [{}, {}])).map(item => compositionRow(item, id)).join('')}</div><p>${offer ? 'Połącz wizyty, usługi lub inne oferty. Ilość określa liczbę jednostek składnika.' : 'Co najmniej dwa z tych składników nie mogą wystąpić razem w jednej ofercie, także w podofertach.'}</p></section>`;
   } else if (collection === 'packages') {
     fields += `<label class="field"><span>Oferta, wizyta lub usługa</span><select name="target" required>${targetOptions(record.target ? `${record.target.kind}:${record.target.id}` : '')}</select></label><section class="form-section">${participantFields({...DEFAULT_DRAFT, ...record})}</section>`;
   }
-  if (collection === 'attractions' || collection === 'services') fields += `<section class="form-section"><div class="form-section-heading"><h3>Czasowe wyłączenia</h3><button type="button" id="add-closure">+ Dodaj wyłączenie</button></div><div id="closure-rows">${(record.closures || []).map(closureRow).join('')}</div><p>Wyłączenie blokuje dostępność powiązanych pakietów w wybranym okresie.</p></section>`;
+  if (collection === 'attractions' || collection === 'services') {
+    const simpleDetails = Object.entries(record.details || {}).filter(([, value]) => typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean');
+    fields += `<section class="form-section"><div class="form-section-heading"><h3>Cechy</h3><button type="button" id="add-detail">+ Dodaj cechę</button></div><div id="detail-rows">${simpleDetails.map(([key, value]) => detailRow(key, value)).join('')}</div><p>Dowolne cechy, np. „Wózek dziecięcy” → false. Wpisz true lub false, aby zapisać tak/nie.</p></section>`;
+    fields += `<section class="form-section"><div class="form-section-heading"><h3>Czasowe wyłączenia</h3><button type="button" id="add-closure">+ Dodaj wyłączenie</button></div><div id="closure-rows">${(record.closures || []).map(closureRow).join('')}</div><p>Wyłączenie blokuje dostępność powiązanych pakietów w wybranym okresie.</p></section>`;
+  }
   editor.innerHTML = `<div class="dialog-header"><div><h2 id="editor-title">${id ? 'Edytuj' : 'Dodaj'} ${SINGULAR[collection]}</h2><p>${id ? `Zmiany zostaną zapisane jako wersja ${record.version + 1}.` : 'Nowy wpis pojawi się w katalogu po zapisaniu.'}</p></div><button class="icon-button" type="button" data-close-dialog aria-label="Zamknij formularz">${icon('close')}</button></div><form id="editor-form" class="dialog-form">${fields}<p id="editor-error" class="error-text" role="alert" hidden></p><div class="dialog-actions"><button type="button" class="secondary-button" data-close-dialog>Anuluj</button><button id="editor-submit" type="submit" class="primary-button">${id ? 'Zapisz zmiany' : 'Dodaj do katalogu'} ${icon('check')}</button></div></form>`;
   editor.showModal();
 }
@@ -298,26 +302,29 @@ function editorBody(form) {
   if (!body.name || !body.description) throw new Error('Podaj nazwę i opis.');
   const collection = state.editorCollection;
   if (collection === 'attractions') {
-    Object.assign(body, {location: value('location'), category: value('category'), tags: value('tags').split(',').map(tag => tag.trim()).filter(Boolean), accessibility_note: value('accessibility_note'), stroller_allowed: value('stroller_allowed') === '' ? null : value('stroller_allowed') === 'true', large_luggage_allowed: value('large_luggage_allowed') === '' ? null : value('large_luggage_allowed') === 'true'});
+    Object.assign(body, {location: value('location'), category: value('category'), tags: value('tags').split(',').map(tag => tag.trim()).filter(Boolean), accessibility_note: value('accessibility_note')});
   } else if (collection === 'visits') {
     Object.assign(body, {attraction_id: value('attraction_id'), mode: value('mode'), duration_minutes: Number(value('duration_minutes')), admission_included: values.has('admission_included'), language: value('language'), meeting_point: value('meeting_point')});
     if (body.mode === 'exterior' && body.admission_included) throw new Error('Wizyta z zewnątrz nie może obejmować biletu wstępu.');
   } else if (collection === 'services') {
     body.service_type = value('service_type');
+  }
+  if (collection === 'attractions' || collection === 'services') {
     const original = state.editorRecord?.details || {};
     body.details = Object.fromEntries(Object.entries(original).filter(([, item]) => typeof item === 'object'));
     for (const row of form.querySelectorAll('.key-value-row')) {
       const key = row.querySelector('[name="detail_key"]').value.trim();
-      if (!key) throw new Error('Podaj nazwę każdej cechy usługi.');
-      if (Object.hasOwn(body.details, key)) throw new Error('Nazwy cech usługi nie mogą się powtarzać.');
+      if (!key) throw new Error('Podaj nazwę każdej cechy.');
+      if (Object.hasOwn(body.details, key)) throw new Error('Nazwy cech nie mogą się powtarzać.');
       const text = row.querySelector('[name="detail_value"]').value;
-      body.details[key] = typeof original[key] === 'number' && text.trim() && Number.isFinite(Number(text)) ? Number(text) : typeof original[key] === 'boolean' && ['true', 'false'].includes(text) ? text === 'true' : text;
+      body.details[key] = typeof original[key] === 'number' && text.trim() && Number.isFinite(Number(text)) ? Number(text) : ['true', 'false'].includes(text) ? text === 'true' : text;
     }
-  } else if (collection === 'offers') {
-    body.items = [...form.querySelectorAll('.composition-row')].map(row => ({...referenceFrom(row.querySelector('[data-item-reference]').value), quantity: Number(row.querySelector('[data-item-quantity]').value)}));
-    if (!body.items.length) throw new Error('Dodaj przynajmniej jeden składnik oferty.');
+  }
+  if (collection === 'offers' || collection === 'exclusions') {
+    body.items = [...form.querySelectorAll('.composition-row')].map(row => ({...referenceFrom(row.querySelector('[data-item-reference]').value), ...(collection === 'offers' && {quantity: Number(row.querySelector('[data-item-quantity]').value)})}));
+    if (body.items.length < (collection === 'offers' ? 1 : 2)) throw new Error(collection === 'offers' ? 'Dodaj przynajmniej jeden składnik oferty.' : 'Wykluczenie wymaga co najmniej dwóch składników.');
     const keys = body.items.map(item => `${item.kind}:${item.id}`);
-    if (keys.length !== new Set(keys).size) throw new Error('Składnik może pojawić się tylko raz. Zwiększ jego ilość.');
+    if (keys.length !== new Set(keys).size) throw new Error(`Składnik może pojawić się tylko raz.${collection === 'offers' ? ' Zwiększ jego ilość.' : ''}`);
   } else if (collection === 'packages') {
     Object.assign(body, {target: referenceFrom(value('target')), ...participantBody(form)});
   }
@@ -362,6 +369,7 @@ async function archiveRecord(id) {
 }
 
 function detailPair(label, value) { return `<div class="detail-pair"><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`; }
+const detailPairs = record => Object.entries(record.details || {}).filter(([, value]) => typeof value !== 'object').map(([key, value]) => detailPair(key, typeof value === 'boolean' ? (value ? 'Tak' : 'Nie') : value)).join('');
 
 function snapshotItems(snapshot) {
   if (!snapshot) return '';
@@ -376,11 +384,11 @@ function showDetails(kind, id) {
   if (kind === 'visit') {
     const attraction = state.data.attractions.find(item => item.id === record.attraction_id);
     content += `<dl class="detail-pairs">${detailPair('Atrakcja', attraction?.name || 'Brak atrakcji')}${detailPair('Sposób zwiedzania', MODES[record.mode])}${detailPair('Czas trwania', `${record.duration_minutes} minut`)}${detailPair('Bilet wstępu', record.admission_included ? 'Wliczony w wizytę' : 'Nie jest wliczony')}${detailPair('Język', record.language)}${detailPair('Miejsce spotkania', record.meeting_point)}</dl>`;
-    if (attraction) content += `<h3>O miejscu</h3><p class="muted">${esc(attraction.description)}</p><dl class="detail-pairs">${detailPair('Dostępność', attraction.accessibility_note)}${detailPair('Wózek dziecięcy', attraction.stroller_allowed === null ? 'Brak informacji' : attraction.stroller_allowed ? 'Dozwolony' : 'Niedozwolony')}${detailPair('Duży bagaż', attraction.large_luggage_allowed === null ? 'Brak informacji' : attraction.large_luggage_allowed ? 'Dozwolony' : 'Niedozwolony')}</dl>`;
+    if (attraction) content += `<h3>O miejscu</h3><p class="muted">${esc(attraction.description)}</p><dl class="detail-pairs">${detailPair('Dostępność', attraction.accessibility_note)}${detailPairs(attraction)}</dl>`;
   } else if (kind === 'offer') {
     content += `<h3>W składzie oferty</h3><ul class="details-list">${record.items.map(item => `<li>${esc(find(item.kind, item.id)?.name || 'Nieznany składnik')}<span>${item.quantity} × ${KIND_LABELS[item.kind]}</span></li>`).join('')}</ul>`;
   } else if (kind === 'service') {
-    content += `<dl class="detail-pairs">${Object.entries(record.details || {}).filter(([, value]) => typeof value !== 'object').map(([key, value]) => detailPair(key, value)).join('')}</dl>`;
+    content += `<dl class="detail-pairs">${detailPairs(record)}</dl>`;
   } else {
     content += `<h3>Skład zapisany w pakiecie</h3><ul class="details-list">${snapshotItems(record.snapshot)}</ul><dl class="detail-pairs">${detailPair('Uczestnicy', `${record.min_participants}–${record.max_participants} osób`)}${detailPair('Rodzaj', record.audience === 'group' ? 'Grupowy' : 'Indywidualny')}${detailPair('Ważny od', plainDate(record.valid_from))}${detailPair('Ważny do', plainDate(record.valid_to))}</dl><form id="availability-form" class="availability-form" data-package-id="${esc(id)}">${field('Data zwiedzania', 'date', today(), {type: 'date', required: true})}<button type="submit" class="primary-button">Sprawdź dostępność</button></form><div id="availability-result" role="status"></div>`;
   }

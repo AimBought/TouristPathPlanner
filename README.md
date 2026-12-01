@@ -1,6 +1,6 @@
 # Atrakcje atomowe, oferty i pakiety
 
-Strona z widokiem klienta i admina oraz backend w Pythonie 3.10+, bez zewnętrznych bibliotek i bazy danych. Stan jest zapisany w `data/catalog.json` w UTF-8. Punktem wyjścia są jawne struktury w `models.py`, zdefiniowane jako klasy `dataclass`.
+Strona z widokiem klienta i admina oraz backend w Pythonie 3.10+, bez zewnętrznych bibliotek i bazy danych. Stan jest zapisany w `data/catalog.json` w UTF-8. Punktem wyjścia są jawne struktury w pakiecie `models/`, zdefiniowane jako klasy `dataclass`, każda w osobnym pliku.
 
 ## Najważniejsze rozróżnienie
 
@@ -20,18 +20,19 @@ Atomowość oznacza najmniejszą jednostkę, którą w tym modelu opisujemy i wy
 
 | Klasa i kolekcja JSON | Najważniejsze pola | Relacja |
 |---|---|---|
-| `AtomicAttraction` / `attractions` | name, description, location, category, tags, ograniczenia, closures | Nie zawiera innych atrakcji |
+| `AtomicAttraction` / `attractions` | name, description, location, category, tags, accessibility_note, details, closures | Nie zawiera innych atrakcji |
 | `VisitProduct` / `visits` | attraction_id, mode, duration_minutes, admission_included, language, meeting_point | Dokładnie jedna atrakcja; wiele produktów może wskazywać ten sam atom |
 | `AdditionalService` / `services` | service_type, details, closures | Usługa bez wymaganej atrakcji, np. transfer lub ubezpieczenie |
 | `Offer` / `offers` | items | Zbiór produktów, usług i ewentualnie podofert |
 | `Package` / `packages` | target, audience, min_participants, max_participants, valid_from, valid_to | Pakiet wskazuje ofertę, produkt lub usługę; ta sama oferta może wchodzić w skład wielu pakietów |
+| `Exclusion` / `exclusions` | name, description, items | Jawna reguła: co najmniej dwa składniki, które nie mogą wystąpić razem w jednej ofercie |
 | `Reference` | kind, id | Jednoznaczna referencja do visit, service albo offer |
 | `OfferItem` | kind, id, quantity | Składnik oferty z dodatnią ilością |
 | `Closure` | start, end, reason | Czasowe wyłączenie atrakcji lub usługi |
 
 `id`, `version` i `saved_at` dodaje katalog przy zapisie. Klasy reprezentują właściwą treść domenową, a powyższe pola metadane wersji. W JSON każda kolekcja jest mapą identyfikatorów do rekordów `{archived, versions}`. Każdy element `versions` zawiera pełną treść danej wersji.
 
-Modele mają konkretne pola zamiast jednej uniwersalnej klasy produktu. `details` pozostaje elastyczne wyłącznie dla specyficznych cech usług dodatkowych. `service_type` może być dowolną niepustą nazwą, więc kolejny rodzaj usługi nie wymaga nowego katalogu.
+Modele mają konkretne pola zamiast jednej uniwersalnej klasy produktu. `details` atrakcji i usług przechowuje rozszerzalne cechy, np. `"Wózek dziecięcy": false`; kolejna cecha nie wymaga zmiany klasy ani formularza. `service_type` może być dowolną niepustą nazwą, więc kolejny rodzaj usługi nie wymaga nowego katalogu.
 
 ## Uruchomienie
 
@@ -50,7 +51,7 @@ Otwórz w przeglądarce:
 
 Klient dodaje do koszyka usługi, wizyty i gotowe oferty, ustala ilości i warunki udziału. Zatwierdzenie tworzy nową ofertę ze składem koszyka oraz powiązany pakiet z zamrożoną kopią oferty. Oba rekordy powstają w jednej transakcji; błąd nie zapisuje części wyniku. Roboczy koszyk pozostaje w pamięci przeglądarki po odświeżeniu. Zapisane pakiety można sprawdzać pod kątem dostępności na wybrany dzień.
 
-Admin tworzy, edytuje i archiwizuje atrakcje, wizyty, usługi, oferty oraz pakiety. Formularze pozwalają zmieniać skład ofert i czasowe wyłączenia atrakcji lub usług. Edycja zachowuje wersjonowanie i ochronę przed konfliktem zapisu. Panel admina jest lokalnym widokiem bez logowania; API nie rozdziela uprawnień użytkowników. Serwer nasłuchuje tylko na `127.0.0.1`.
+Admin tworzy, edytuje i archiwizuje atrakcje, wizyty, usługi, oferty, pakiety oraz reguły wykluczeń. Formularze pozwalają zmieniać skład ofert i czasowe wyłączenia atrakcji lub usług. Edycja zachowuje wersjonowanie i ochronę przed konfliktem zapisu. Panel admina jest lokalnym widokiem bez logowania; API nie rozdziela uprawnień użytkowników. Serwer nasłuchuje tylko na `127.0.0.1`.
 
 API JSON jest nadal dostępne:
 
@@ -59,8 +60,9 @@ API JSON jest nadal dostępne:
 - http://127.0.0.1:8000/services
 - http://127.0.0.1:8000/offers
 - http://127.0.0.1:8000/packages
+- http://127.0.0.1:8000/exclusions
 
-Dodawanie i edycję można wykonywać również klientem HTTP, np. PowerShellem albo Postmanem. Domyślny plik ma dane dydaktyczne: 3 atrakcje, 4 produkty zwiedzania, 2 usługi, 1 ofertę i 4 pakiety. Nie są to aktualne warunki sprzedaży Wawelu.
+Dodawanie i edycję można wykonywać również klientem HTTP, np. PowerShellem albo Postmanem. Domyślny plik ma dane dydaktyczne: 3 atrakcje, 4 produkty zwiedzania, 2 usługi, 1 ofertę, 4 pakiety i 1 regułę wykluczenia. Nie są to aktualne warunki sprzedaży Wawelu.
 
 Aby zacząć z pustym katalogiem, użyj nowego pliku:
 
@@ -68,7 +70,7 @@ Aby zacząć z pustym katalogiem, użyj nowego pliku:
 python server.py --data data/moj_katalog.json --port 8001
 ```
 
-Nieistniejący plik powstanie przy pierwszym zapisie. `python seed.py` tworzy przykłady w pustym domyślnym katalogu; odmawia nadpisania katalogu zawierającego dane. Projekt obsługuje wyłącznie schemat 3: dawne pakiety nazywają się ofertami, a dawne oferty pakietami. Starsze schematy nie są automatycznie migrowane; użyj nowego pliku lub dołączonych danych.
+Nieistniejący plik powstanie przy pierwszym zapisie. `python seed.py` tworzy przykłady w pustym domyślnym katalogu; odmawia nadpisania katalogu zawierającego dane. Projekt obsługuje wyłącznie schemat 4: cechy atrakcji, dawniej `stroller_allowed` i `large_luggage_allowed`, są w `details`. W schemacie 3 dawne pakiety nazwano ofertami, a dawne oferty pakietami. Starsze schematy nie są automatycznie migrowane; użyj nowego pliku lub dołączonych danych.
 
 ## Przykładowe treści żądań
 
@@ -84,13 +86,12 @@ Identyfikatory `ATOM_ID`, `VISIT_ID` itd. są symbolami: zastąp je rzeczywistym
   "category": "interior",
   "tags": ["historia", "religia"],
   "accessibility_note": "Sprawdź szczegółowe warunki wizyty",
-  "stroller_allowed": null,
-  "large_luggage_allowed": null,
+  "details": {"Wózek dziecięcy": false, "Duży bagaż": true},
   "closures": []
 }
 ```
 
-`null` oznacza brak informacji, a nie zakaz ani zgodę. Kategorie: `interior`, `outdoor`, `passage`. Kategorie opisują miejsce; nie uruchamiają algorytmu antyduplikacji.
+Brak cechy w `details` oznacza brak informacji, a nie zakaz ani zgodę. Kategorie: `interior`, `outdoor`, `passage`. Kategorie opisują miejsce; nie uruchamiają algorytmu antyduplikacji.
 
 ### 2. Produkt zwiedzania przez POST /visits
 
@@ -153,6 +154,21 @@ Tryby: `guided`, `self_guided`, `audio`, `exterior`. Samo wspomnienie obiektu w 
 
 Pakiet nie jest miejscem i nie zawiera ad hoc drugiej definicji oferty. Wieloskładnikowy zestaw najpierw zapisujemy jako `Offer`. Dla pojedynczego produktu wystarczy `target` o `kind: visit` albo `service`. Daty są włączne. Brak granicy (`null`) oznacza brak ograniczenia z tej strony.
 
+### 6. Reguła wykluczenia przez POST /exclusions
+
+```json
+{
+  "name": "Jedno zwiedzanie Katedry",
+  "description": "Dwa warianty tego samego wnętrza",
+  "items": [
+    {"kind": "visit", "id": "GUIDED_VISIT_ID"},
+    {"kind": "visit", "id": "SELF_GUIDED_VISIT_ID"}
+  ]
+}
+```
+
+Reguła jest sprawdzana przy każdym zapisie oferty, także z koszyka. Oferta nie może zawierać dwóch składników z jednej aktywnej reguły, również pośrednio przez podoferty. Zarchiwizowana reguła przestaje obowiązywać. Reguła nie zmienia ofert zapisanych przed jej dodaniem.
+
 ## Edycja i historia
 
 Każde utworzenie i edycja dowolnej struktury tworzy kolejną wersję. Użyj `PATCH /attractions/ID` z treścią np.:
@@ -178,7 +194,7 @@ Jeden niedostępny składnik oznacza niedostępność całego pakietu. System ni
 
 ## API
 
-`{collection}` to `attractions`, `visits`, `services`, `offers` albo `packages`.
+`{collection}` to `attractions`, `visits`, `services`, `offers`, `packages` albo `exclusions`.
 
 | Metoda | Ścieżka | Wynik |
 |---|---|---|
@@ -227,13 +243,14 @@ Demo pokazuje struktury, ich połączenia i wpływ zamknięcia atomu na pakiet. 
 
 ## Pliki i ograniczenia
 
-- `models.py`: jawne struktury i walidacja ich pól.
-- `catalog.py`: relacje, operacje, wersjonowanie, kopie i dostępność.
+- `models/`: jawne struktury, po jednym pliku na model; `validation.py` zawiera wspólną walidację pól.
+- `services/`: operacje podzielone na obszary: `records.py` (zapis, wersje, archiwizacja), `relations.py` (referencje, skład ofert, kopie), `availability.py` (dostępność), `cart.py` (koszyk).
+- `catalog.py`: fasada składająca serwisy w jeden punkt wejścia.
 - `storage.py`: transakcje JSON z blokadą wątków i atomową podmianą pliku.
 - `server.py`: lokalne API HTTP.
 - `static/`: strona HTML, style CSS i JavaScript; bez instalacji zależności i kroku budowania.
 - `seed.py`, `demo.py`: dane przykładowe i scenariusz demonstracyjny.
 
-Jeden proces na plik danych. Równoległe żądania w jego obrębie są synchronizowane; kilka procesów nie ma wspólnej blokady. Nie edytuj pliku ręcznie podczas pracy serwera. Uszkodzony JSON lub schemat inny niż 3 powoduje błąd, nie automatyczny reset danych.
+Jeden proces na plik danych. Równoległe żądania w jego obrębie są synchronizowane; kilka procesów nie ma wspólnej blokady. Nie edytuj pliku ręcznie podczas pracy serwera. Uszkodzony JSON lub schemat inny niż 4 powoduje błąd, nie automatyczny reset danych.
 
 API nasłuchuje wyłącznie na 127.0.0.1. To backend dydaktyczny bez logowania, sprzedaży, rezerwacji, cen i planowania tras. Nie zawiera grafiku godzin otwarcia, cyklicznych reguł kalendarza ani silnika realizacji usług. Daty pakietów i listy czasowych wyłączeń stanowią zaimplementowany zakres dostępności.

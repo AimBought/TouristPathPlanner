@@ -1,0 +1,25 @@
+from dataclasses import dataclass, field
+
+from .common import Closure
+from .validation import check, string
+
+
+@dataclass(frozen=True)
+class AtomicAttraction:
+    """Niepodzielny punkt zwiedzania, niezależny od sposobu jego oferowania."""
+    name: str
+    description: str
+    location: str
+    category: str = "interior"
+    tags: list[str] = field(default_factory=list)
+    accessibility_note: str = "Brak informacji"
+    details: dict = field(default_factory=dict)
+    closures: list[Closure] = field(default_factory=list)
+
+    def __post_init__(self):
+        for key in ("name", "description", "location", "accessibility_note"):
+            string(getattr(self, key), key)
+        check(self.category in {"interior", "outdoor", "passage"}, "Nieznana category atrakcji")
+        check(isinstance(self.tags, list) and all(isinstance(x, str) and x.strip() for x in self.tags),
+              "tags: lista niepustych tekstów")
+        check(isinstance(self.details, dict), "details musi być obiektem JSON")
