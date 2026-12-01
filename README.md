@@ -1,6 +1,6 @@
 # Atrakcje atomowe, oferty i pakiety
 
-Strona z widokiem klienta i admina oraz backend w Pythonie 3.10+, bez zewnętrznych bibliotek i bazy danych. Stan jest zapisany w `data/catalog.json` w UTF-8. Punktem wyjścia są jawne struktury w `models.py`, zdefiniowane jako klasy `dataclass`.
+Strona z widokiem klienta i admina oraz backend w Pythonie 3.10+, bez zewnętrznych bibliotek i bazy danych. Stan jest zapisany w `data/catalog.json` w UTF-8. Punktem wyjścia są jawne struktury w pakiecie `models/`, zdefiniowane jako klasy `dataclass`, każda w osobnym pliku.
 
 ## Najważniejsze rozróżnienie
 
@@ -227,8 +227,9 @@ Demo pokazuje struktury, ich połączenia i wpływ zamknięcia atomu na pakiet. 
 
 ## Pliki i ograniczenia
 
-- `models.py`: jawne struktury i walidacja ich pól.
-- `catalog.py`: relacje, operacje, wersjonowanie, kopie i dostępność.
+- `models/`: jawne struktury, po jednym pliku na model; `validation.py` zawiera wspólną walidację pól.
+- `services/`: operacje podzielone na obszary: `records.py` (zapis, wersje, archiwizacja), `relations.py` (referencje, skład ofert, kopie), `availability.py` (dostępność), `cart.py` (koszyk).
+- `catalog.py`: fasada składająca serwisy w jeden punkt wejścia.
 - `storage.py`: transakcje JSON z blokadą wątków i atomową podmianą pliku.
 - `server.py`: lokalne API HTTP.
 - `static/`: strona HTML, style CSS i JavaScript; bez instalacji zależności i kroku budowania.
